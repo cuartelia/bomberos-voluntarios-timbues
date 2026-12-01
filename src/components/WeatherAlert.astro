@@ -1,0 +1,72 @@
+<dialog id="weather-alert" class="weather-alert" aria-labelledby="weather-title" aria-describedby="weather-area">
+  <div class="weather-shell">
+    <header class="weather-header">
+      <svg aria-hidden="true" viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 16a4 4 0 0 0-1-7.9A7 7 0 0 0 5.5 10 3.5 3.5 0 0 0 5 17h3"/><path d="m13 12-3 5h4l-3 5"/></svg>
+      <div><h2 id="weather-title">Alerta meteorológica</h2><p id="weather-area">Departamento San Lorenzo</p></div>
+      <button class="weather-close" type="button" aria-label="Cerrar alerta" autofocus>×</button>
+    </header>
+    <div id="weather-items"></div>
+    <p class="weather-source">Fuente: <a href="https://www.santafe.gob.ar/ms/elnino/">Gobierno de Santa Fe</a> · <a href="https://www.smn.gob.ar/alertas">Servicio Meteorológico Nacional</a>.</p>
+    <p id="weather-updated" class="weather-source"></p>
+    <button class="weather-ok" type="button">Entendido</button>
+  </div>
+</dialog>
+<script>
+  import { ENDPOINT, selectAlerts, readDismissals, pendingAlerts, dismissAlerts } from '../lib/weather-alerts.mjs';
+  const dialog = document.querySelector<HTMLDialogElement>('#weather-alert');
+  const items = document.querySelector<HTMLElement>('#weather-items');
+  const updated = document.querySelector<HTMLElement>('#weather-updated');
+  const format = new Intl.DateTimeFormat('es-AR',{dateStyle:'short',timeStyle:'short',timeZone:'America/Argentina/Cordoba'});
+  function node(tag: string, value: string, className = '') {
+    const el = document.createElement(tag);
+    el.textContent = value;
+    if (className) el.className = className;
+    return el;
+  }
+  async function loadAlerts() {
+    if (!dialog || !items || !updated || typeof dialog.showModal !== 'function') return;
+    const controller = new AbortController();
+    const timeout = window.setTimeout(()=>controller.abort(),6000);
+    try {
+      const response = await fetch(ENDPOINT,{signal:controller.signal,credentials:'omit',mode:'cors',cache:'no-cache'});
+      if (!response.ok) return;
+      const payload = await response.json();
+      const storage = (()=>{try{return window.localStorage;}catch{return {getItem:()=>null,setItem:()=>{}};}})();
+      const alerts = pendingAlerts(selectAlerts(payload),readDismissals(storage));
+      if (!alerts.length) return;
+      items.replaceChildren();
+      for (const alert of alerts) {
+        const card = node('article','','weather-item weather-'+alert.level);
+        card.append(node('p','Alerta '+alert.level+' · '+(alert.start>Date.now()?'Próxima vigencia':'Vigente'),'weather-level'));
+        card.append(node('h3',alert.event));
+        card.append(node('p','Desde '+format.format(alert.start)+' hasta '+format.format(alert.end),'weather-period'));
+        if (alert.description) card.append(node('p',alert.description));
+        if (alert.instructions.length) {
+          const details = document.createElement('details');
+          details.append(node('summary','Recomendaciones oficiales'));
+          const list = document.createElement('ul');
+          for (const instruction of alert.instructions) list.append(node('li',instruction));
+          details.append(list);card.append(details);
+        }
+        items.append(card);
+      }
+      const stamp = Date.parse(payload.actualizado);
+      if (Number.isFinite(stamp)) updated.textContent = 'Actualización de la fuente: '+format.format(stamp);
+      dialog.dataset.level = alerts[0].level;
+      const previous = document.activeElement;
+      dialog.addEventListener('close',()=>{dismissAlerts(storage,alerts); if(previous instanceof HTMLElement) previous.focus();},{once:true});
+      dialog.querySelector('.weather-close')?.addEventListener('click',()=>dialog.close(),{once:true});
+      dialog.querySelector('.weather-ok')?.addEventListener('click',()=>dialog.close(),{once:true});
+      dialog.showModal();
+    } catch { /* El sitio institucional permanece disponible si falla la fuente. */ }
+    finally { window.clearTimeout(timeout); }
+  }
+  const schedule = ()=>{window.setTimeout(()=>void loadAlerts(),0);};
+  if (document.readyState === 'complete') schedule(); else window.addEventListener('load',schedule,{once:true});
+</script>
+<style>
+.weather-alert{width:min(640px,calc(100% - 32px));max-height:85dvh;overflow:auto;padding:0;border:1px solid var(--line);border-radius:12px;color:var(--ink);background:#fff;box-shadow:0 20px 80px #0004}
+.weather-alert::backdrop{background:rgba(20,23,25,.58);backdrop-filter:blur(6px)}
+.weather-shell{padding:24px}.weather-header{display:flex;align-items:center;gap:14px;border:0;margin-bottom:20px}.weather-header h2{font-size:26px;margin:0 0 4px}.weather-header p{margin:0;color:var(--muted);font-size:15px}.weather-header>svg{flex-shrink:0;color:#8a5700}.weather-alert[data-level="roja"] .weather-header>svg{color:#a31724}.weather-close{margin-left:auto;background:transparent;color:var(--ink);font-size:28px;padding:4px 12px;min-width:44px}.weather-close:hover{background:#eee;color:var(--ink)}.weather-item{border-left:5px solid #b67a00;background:#fff7df;padding:16px;margin:12px 0;border-radius:5px}.weather-item.weather-naranja{border-color:#c25200;background:#fff0e4}.weather-item.weather-roja{border-color:#a31724;background:#fff0f0}.weather-level{font-weight:800;font-size:13px;text-transform:uppercase;margin-bottom:7px}.weather-item h3{font-size:23px;margin-bottom:10px}.weather-item p,.weather-item li{font-size:15px}.weather-period{font-weight:650}.weather-item details{padding:8px 0 0;border:0}.weather-item ul{padding-left:22px}.weather-source{font-size:13px;color:var(--muted);margin:12px 0}.weather-ok{width:100%;margin-top:8px}html:has(.weather-alert[open]){overflow:hidden}
+@media(max-width:540px){.weather-shell{padding:16px}.weather-header h2{font-size:22px}}
+</style>
