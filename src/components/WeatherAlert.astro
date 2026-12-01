@@ -2,18 +2,18 @@
   <div class="weather-shell">
     <header class="weather-header">
       <svg aria-hidden="true" viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 16a4 4 0 0 0-1-7.9A7 7 0 0 0 5.5 10 3.5 3.5 0 0 0 5 17h3"/><path d="m13 12-3 5h4l-3 5"/></svg>
-      <div><h2 id="weather-title">Alertas y niveles de ríos</h2><p id="weather-area">Timbúes y la región</p></div>
+      <div><h2 id="weather-title">Alertas para nuestra región</h2><p id="weather-area">Timbúes y la región</p></div>
       <button class="weather-close" type="button" aria-label="Cerrar alerta" autofocus>×</button>
     </header>
     <div id="weather-items"></div>
-    <p class="weather-source">Fuente: <a href="https://www.santafe.gob.ar/ms/elnino/">Gobierno de Santa Fe</a> · <a href="https://www.smn.gob.ar/alertas">Servicio Meteorológico Nacional</a>.</p>
+    <p class="weather-source">Más información: <a href="https://www.santafe.gob.ar/ms/elnino/">Protección Civil de Santa Fe</a> · <a href="https://www.smn.gob.ar/alertas">SMN</a>.</p>
     <p id="weather-updated" class="weather-source"></p>
     <button class="weather-ok" type="button">Entendido</button>
   </div>
 </dialog>
 <script>
   import { ENDPOINT, selectAlerts, readDismissals, alertsForDisplay, dismissAlerts } from '../lib/weather-alerts.mjs';
-  import { RIVER_ENDPOINT, selectRivers, pendingRivers } from '../lib/river-levels.mjs';
+  import { RIVER_ENDPOINT, selectRivers, riversForDisplay } from '../lib/river-levels.mjs';
   const dialog = document.querySelector<HTMLDialogElement>('#weather-alert');
   const items = document.querySelector<HTMLElement>('#weather-items');
   const updated = document.querySelector<HTMLElement>('#weather-updated');
@@ -31,17 +31,11 @@
   }
   const meters = (n: number | null) => n === null ? 'No informado' : n.toLocaleString('es-AR',{minimumFractionDigits:2,maximumFractionDigits:2})+' m';
   function riverCard(r: ReturnType<typeof selectRivers>[number]) {
-    const card=node('article','','weather-item river-item '+(r.rank===3?'weather-roja':r.rank===2?'weather-naranja':r.rank===1?'':'river-info'));
-    const status=r.height===null?'Medición no disponible':r.stale?'Medición desactualizada':r.rank===3?'Umbral de evacuación alcanzado':r.rank===2?'Umbral de alerta alcanzado':r.rank===1?'Umbral de bajante alcanzado':r.alert===null&&r.evac===null&&r.low===null?'Sin umbrales publicados':'Sin umbral alcanzado';
-    card.append(node('p',status,'weather-level'),node('h3',r.river+' · '+r.name),node('p',meters(r.height),'river-height'),node('p','Medición: '+(r.date||'sin fecha')+' '+r.hour,'weather-period'),node('p','Alerta: '+meters(r.alert)+' · Evacuación: '+meters(r.evac)+' · Bajante: '+meters(r.low)));
-    if(r.rank===3)card.append(node('p','Este valor es un umbral hidrométrico, no una orden de evacuación. Seguí las indicaciones oficiales.'));
-    if(r.history.length>1){
-      const details=document.createElement('details');details.append(node('summary','Evolución de las mediciones'));
-      const values=r.history.map((p: [string,number])=>p[1]);const min=Math.min(...values),max=Math.max(...values);
-      const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 320 92');svg.setAttribute('aria-hidden','true');svg.setAttribute('class','river-chart');
-      const line=document.createElementNS(svg.namespaceURI,'polyline');line.setAttribute('points',values.map((v:number,i:number)=>(8+i*304/(values.length-1))+','+(84-(v-min)*76/(max-min||1))).join(' '));line.setAttribute('fill','none');line.setAttribute('stroke','currentColor');line.setAttribute('stroke-width','2');svg.append(line);details.append(svg,node('p','Mínimo: '+meters(min)+' · Máximo: '+meters(max)));
-      const list=document.createElement('ul');for(const [date,height] of r.history)list.append(node('li',date+': '+meters(height)));details.append(list);card.append(details);
-    }
+    const card=node('article','','weather-item river-item '+(r.rank===3?'weather-roja':r.rank===2?'weather-naranja':''));
+    const status=r.rank===3?'Umbral de evacuación alcanzado':r.rank===2?'Umbral de alerta alcanzado':'Umbral de bajante alcanzado';
+    const threshold=r.rank===3?r.evac:r.rank===2?r.alert:r.low;
+    card.append(node('p',status,'weather-level'),node('h3',r.river+' · '+r.name),node('p','Altura registrada: '+meters(r.height)+' · Umbral: '+meters(threshold)),node('p','Medición: '+r.date.split('-').reverse().join('/')+(r.hour?' · '+r.hour:''),'weather-period'));
+    if(r.rank===3)card.append(node('p','No constituye una orden de evacuación. Seguí las indicaciones oficiales.'));
     return card;
   }
   async function request(url:string){
@@ -58,43 +52,33 @@
       const weather=weatherOK?selectAlerts(weatherResult.value):[];
       const rivers=riversOK?selectRivers(riverResult.value):[];
       const rank=Math.max(0,...weather.map(a=>a.rank),...rivers.map(r=>r.rank));
-      trigger.hidden=false;
+      trigger.hidden=rank===0&&weatherOK&&riversOK;
       trigger.dataset.level=rank===3?'roja':rank===2?'naranja':rank===1?'amarilla':'info';
-      trigger.setAttribute('aria-label','Consultar alertas y niveles de ríos');
+      trigger.setAttribute('aria-label','Consultar alertas meteorológicas e hidrométricas');
       const dismissed=readDismissals(storage);
       const alerts=alertsForDisplay(weather,dismissed,manual);
-      const riverWarnings=pendingRivers(rivers,dismissed);
+      const riverWarnings=riversForDisplay(rivers,dismissed,manual);
       if(!manual&&!alerts.length&&!riverWarnings.length)return;
       items.replaceChildren();
-      items.append(node('h3','Alertas meteorológicas'));
-      if(!weatherOK)items.append(node('p','No se pudo consultar la información meteorológica.'));
-      else if(!alerts.length)items.append(node('p',weather.length?'Hay avisos descartados. Consultalos desde el botón Alertas.':'No hay avisos vigentes ni próximos en la última consulta.'));
       for (const alert of alerts) {
         const card = node('article','','weather-item weather-'+alert.level);
         card.append(node('p','Alerta '+alert.level+' · '+(alert.start>Date.now()?'Próxima vigencia':'Vigente'),'weather-level'));
         card.append(node('h3',alert.event));
         card.append(node('p','Desde '+format.format(alert.start)+' hasta '+format.format(alert.end),'weather-period'));
-        if (alert.description) card.append(node('p',alert.description));
-        if (alert.instructions.length) {
-          const details = document.createElement('details');
-          details.append(node('summary','Recomendaciones oficiales'));
-          const list = document.createElement('ul');
-          for (const instruction of alert.instructions) list.append(node('li',instruction));
-          details.append(list);card.append(details);
+        if (alert.description) {
+          // Preserve the official description without adding the lengthy instruction list.
+          card.append(node('p',alert.description));
         }
         items.append(card);
       }
-      items.append(node('h3','Altura de los ríos'));
-      if(!riversOK)items.append(node('p','No se pudo consultar la información hidrométrica.'));
-      else {
-        for(const r of rivers)items.append(riverCard(r));
-        if(rivers.length<2)items.append(node('p','No están disponibles todas las estaciones solicitadas.'));
-        items.append(node('p','Fuente: Secretaría de Recursos Hídricos de Santa Fe, INA y Prefectura Naval Argentina. Datos abiertos del INA, CC BY 4.0.','weather-source'));
-      }
-      const stamp=weatherOK?Date.parse(weatherResult.value.actualizado):NaN;
-      updated.textContent=Number.isFinite(stamp)?'Actualización meteorológica: '+format.format(stamp):'';
+      for(const r of riverWarnings)items.append(riverCard(r));
+      if(manual&&!alerts.length&&!riverWarnings.length&&weatherOK&&riversOK)items.append(node('p','No se identificaron avisos meteorológicos ni umbrales hidrométricos alcanzados en la última consulta.'));
+      if(!weatherOK||!riversOK)items.append(node('p','No se pudo consultar '+(!weatherOK&&!riversOK?'la información meteorológica ni hidrométrica':!weatherOK?'la información meteorológica':'la información hidrométrica')+'. Revisá las fuentes oficiales.','weather-source'));
+      const riverIncomplete=riversOK&&(rivers.length<2||rivers.some(r=>r.stale||r.height===null));
+      if(manual&&riverIncomplete)items.append(node('p','Hay estaciones sin mediciones recientes disponibles.','weather-source'));
+      updated.textContent=riverWarnings.length?'Datos hidrométricos: Recursos Hídricos de Santa Fe, INA (CC BY 4.0) y Prefectura Naval Argentina. Aviso calculado a partir de los umbrales publicados.':'';
       dialog.dataset.level=trigger.dataset.level;
-      displayed=[...alerts,...rivers.filter(r=>r.rank>0)];
+      displayed=[...alerts,...riverWarnings];
       previous=document.activeElement;
       dialog.showModal();
     }finally{busy=false;trigger.disabled=false;}
@@ -110,10 +94,10 @@
   const schedule = ()=>{window.setTimeout(()=>void loadAlerts(),0);};
   if (document.readyState === 'complete') schedule(); else window.addEventListener('load',schedule,{once:true});
 </script>
-<style>
-.weather-alert{width:min(640px,calc(100% - 32px));max-height:85dvh;overflow:auto;padding:0;border:1px solid var(--line);border-radius:12px;color:var(--ink);background:#fff;box-shadow:0 20px 80px #0004}
+<style is:global>
+.weather-alert{width:min(540px,calc(100% - 32px));max-height:85dvh;overflow:auto;padding:0;border:1px solid var(--line);border-radius:12px;color:var(--ink);background:#fff;box-shadow:0 20px 80px #0004}
 .weather-alert::backdrop{background:rgba(20,23,25,.58);backdrop-filter:blur(6px)}
-.weather-shell{padding:24px}.weather-header{display:flex;align-items:center;gap:14px;border:0;margin-bottom:20px}.weather-header h2{font-size:26px;margin:0 0 4px}.weather-header p{margin:0;color:var(--muted);font-size:15px}.weather-header>svg{flex-shrink:0;color:#8a5700}.weather-alert[data-level="roja"] .weather-header>svg{color:#a31724}.weather-close{margin-left:auto;background:transparent;color:var(--ink);font-size:28px;padding:4px 12px;min-width:44px}.weather-close:hover{background:#eee;color:var(--ink)}.weather-item{border-left:5px solid #b67a00;background:#fff7df;padding:16px;margin:12px 0;border-radius:5px}.weather-item.weather-naranja{border-color:#c25200;background:#fff0e4}.weather-item.weather-roja{border-color:#a31724;background:#fff0f0}.weather-level{font-weight:800;font-size:13px;text-transform:uppercase;margin-bottom:7px}.weather-item h3{font-size:23px;margin-bottom:10px}.weather-item p,.weather-item li{font-size:15px}.weather-period{font-weight:650}.weather-item details{padding:8px 0 0;border:0}.weather-item ul{padding-left:22px}.weather-source{font-size:13px;color:var(--muted);margin:12px 0}.weather-ok{width:100%;margin-top:8px}html:has(.weather-alert[open]){overflow:hidden}
+.weather-shell{padding:20px}.weather-header{display:flex;align-items:center;gap:14px;border:0;margin-bottom:12px}.weather-header h2{font-size:26px;margin:0 0 4px}.weather-header p{margin:0;color:var(--muted);font-size:15px}.weather-header>svg{flex-shrink:0;color:#8a5700}.weather-alert[data-level="roja"] .weather-header>svg{color:#a31724}.weather-close{margin-left:auto;background:transparent;color:var(--ink);font-size:28px;padding:4px 12px;min-width:44px}.weather-close:hover{background:#eee;color:var(--ink)}.weather-item{border-left:5px solid #b67a00;background:#fff7df;padding:12px;margin:10px 0;border-radius:5px}.weather-item.weather-naranja{border-color:#c25200;background:#fff0e4}.weather-item.weather-roja{border-color:#a31724;background:#fff0f0}.weather-level{font-weight:800;font-size:13px;text-transform:uppercase;margin-bottom:7px}.weather-item h3{font-size:20px;margin-bottom:8px}.weather-item p,.weather-item li{font-size:15px}.weather-period{font-weight:650}.weather-item p:last-child{margin-bottom:0}.weather-source{font-size:13px;color:var(--muted);margin:12px 0}.weather-ok{width:100%;margin-top:8px}html:has(.weather-alert[open]){overflow:hidden}
 @media(max-width:540px){.weather-shell{padding:16px}.weather-header h2{font-size:22px}}
-.river-item.river-info{background:#eef6fa;border-color:#2877aa}.river-height{font-size:30px!important;font-weight:800}.river-chart{width:100%;color:#2877aa}.river-item details ul{max-height:150px;overflow:auto}
+
 </style>
