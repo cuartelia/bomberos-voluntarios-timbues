@@ -6,8 +6,12 @@
       <button class="weather-close" type="button" aria-label="Cerrar alerta" autofocus>×</button>
     </header>
     <div id="weather-items"></div>
-    <p class="weather-source">Más información: <a href="https://www.santafe.gob.ar/ms/elnino/">Protección Civil de Santa Fe</a> · <a href="https://www.smn.gob.ar/alertas">SMN</a>.</p>
     <p id="weather-updated" class="weather-source"></p>
+    <div class="weather-guidance">
+      <p>Te recomendamos mantenerte informado a través de los canales oficiales de Protección Civil de Santa Fe y seguir sus indicaciones ante cada situación.</p>
+      <a class="weather-official" href="https://www.santafe.gob.ar/ms/elnino/" target="_blank" rel="noopener noreferrer">Consultar Protección Civil <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 5h6v6M19 5l-9 9"/><path d="M19 13v6H5V5h6"/></svg><span class="weather-sr-only"> (abre en otra pestaña)</span></a>
+      <p class="weather-source">Alertas meteorológicas: <a href="https://www.smn.gob.ar/alertas">SMN</a>.</p>
+    </div>
     <button class="weather-ok" type="button">Entendido</button>
   </div>
 </dialog>
@@ -104,4 +108,5 @@
 .weather-shell{padding:20px}.weather-header{display:flex;align-items:center;gap:14px;border:0;margin-bottom:12px}.weather-header h2{font-size:26px;margin:0 0 4px}.weather-header p{margin:0;color:var(--muted);font-size:15px}.weather-header>svg{flex-shrink:0;color:#8a5700}.weather-alert[data-level="roja"] .weather-header>svg{color:#a31724}.weather-close{margin-left:auto;background:transparent;color:var(--ink);font-size:28px;padding:4px 12px;min-width:44px}.weather-close:hover{background:#eee;color:var(--ink)}.weather-item{border-left:5px solid #b67a00;background:#fff7df;padding:12px;margin:10px 0;border-radius:5px}.weather-item.weather-naranja{border-color:#c25200;background:#fff0e4}.weather-item.weather-roja{border-color:#a31724;background:#fff0f0}.weather-level{font-weight:800;font-size:13px;text-transform:uppercase;margin-bottom:7px}.weather-item h3{font-size:20px;margin-bottom:8px}.weather-item p,.weather-item li{font-size:15px}.weather-period{font-weight:650}.weather-item p:last-child{margin-bottom:0}.weather-source{font-size:13px;color:var(--muted);margin:12px 0}.weather-ok{width:100%;margin-top:8px}html:has(.weather-alert[open]){overflow:hidden}
 @media(max-width:540px){.weather-shell{padding:16px}.weather-header h2{font-size:22px}}
 
+.weather-guidance{border-top:1px solid var(--line);padding-top:12px;margin-top:12px}.weather-guidance>p{font-size:14px;margin:0 0 10px}.weather-official{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:8px 12px;border:1px solid var(--red);border-radius:5px;color:var(--red);font-size:14px;font-weight:750;text-decoration:none;text-align:center}.weather-official:hover{background:#fff0f0}.weather-guidance .weather-source{font-size:12px;margin:8px 0 0}.weather-sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}.weather-ok{margin-top:12px}
 </style>
