@@ -1,7 +1,6 @@
 // Independent source cache; dismissal state is stored separately.
 export const WEATHER_CACHE_TTL=30*60*1000;
 export const RIVER_CACHE_TTL=12*60*60*1000;
-export const RETRY_TTL=5*60*1000;
 const prefix='cuartelia:timbues:source:v1:';
 const inflight=new Map();
 function read(storage,key){try{return JSON.parse(storage.getItem(key)||'null');}catch{return null;}}
@@ -11,19 +10,14 @@ export async function cachedSource({storage,id,ttl,request,validate,project=x=>x
  const now=clock();
  const entry=read(storage,key);
  if(entry&&Number.isFinite(entry.fetchedAt)&&entry.fetchedAt<=now&&now-entry.fetchedAt<ttl&&validate(entry.data))return entry.data;
- const retry=read(storage,key+':retry');
- if(Number.isFinite(retry)&&retry<=now&&now-retry<RETRY_TTL)throw new Error('Source retry cooldown');
  if(inflight.has(key))return inflight.get(key);
  const task=(async()=>{
-  try{
-   const data=await request();
+  const data=await request();
    if(!validate(data))throw new Error('Invalid source response');
    const filtered=project(data);
    if(!validate(filtered))throw new Error('Invalid projected response');
    write(storage,key,{fetchedAt:clock(),data:filtered});
-   write(storage,key+':retry',null);
    return filtered;
-  }catch(error){write(storage,key+':retry',clock());throw error;}
  })();
  inflight.set(key,task);
  try{return await task;}finally{inflight.delete(key);}
