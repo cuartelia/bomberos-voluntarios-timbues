@@ -1,0 +1,6 @@
+---
+import Layout from '../layouts/Layout.astro';
+const base=import.meta.env.BASE_URL.replace(/\/?$/,'/');
+
+---
+<Layout title="Nuestra historia | Bomberos Voluntarios de Timbúes"><section id="inicio"><div class="wrap"><span class="kicker">Identidad institucional</span><h1>Nuestra historia</h1><p class="lead">La historia de Bomberos Voluntarios de Timbúes es parte de la historia de nuestra comunidad.</p><p>Esta sección estará dedicada a compartir los orígenes de la asociación, sus fundadores, los primeros pasos del cuartel y los momentos que marcaron su crecimiento.</p><div class="card"><h3>Nuestra memoria institucional</h3><p>Las fechas, testimonios y fotografías históricas se incorporarán con la colaboración de la asociación.</p></div><div class="actions"><a class="btn" href={base + "#autoridades"}>Volver a la institución</a></div></div></section></Layout>

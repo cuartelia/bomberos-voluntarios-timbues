@@ -1,0 +1,4 @@
+import {getCollection,type CollectionEntry} from 'astro:content';
+export async function publishedNews(){return (await getCollection('novedades',({data})=>!data.draft&&data.date.getTime()<=Date.now())).sort((a,b)=>b.data.date.getTime()-a.data.date.getTime()||a.id.localeCompare(b.id));}
+export function upcomingAssembly(entries:CollectionEntry<'novedades'>[]){const latest=entries.find(e=>e.data.category==='Asamblea');return latest&&latest.data.assemblyStatus!=='cancelada'&&latest.data.assemblyDate&&latest.data.assemblyDate.getTime()>=Date.now()?latest:undefined;}
+export const formatDate=(date:Date)=>new Intl.DateTimeFormat('es-AR',{dateStyle:'long',timeStyle:'short',timeZone:'America/Argentina/Cordoba'}).format(date);
