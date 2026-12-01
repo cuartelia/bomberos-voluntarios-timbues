@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {selectAlerts,alertsForDisplay,pendingAlerts,dismissAlerts,readDismissals,TTL,STORAGE_KEY} from '../src/lib/weather-alerts.mjs';
+import {validWeatherResponse,selectAlerts,alertsForDisplay,pendingAlerts,dismissAlerts,readDismissals,TTL,STORAGE_KEY} from '../src/lib/weather-alerts.mjs';
 const now=Date.parse('2026-12-01T00:04:31-03:00');
 const sample={departamentos:['Rosario','San Lorenzo'],nivel:'amarilla',evento:'Tormentas',desde:'2026-12-01T06:00:00-03:00',hasta:'2026-12-01T17:59:59-03:00',descripcion:'Tormentas fuertes',instrucciones:['Evitá salir.']};
 const payload=(...alertas)=>({estado:'ok',alertas});
@@ -12,3 +12,5 @@ test('datos inválidos y almacenamiento corrupto no interrumpen el sitio',()=>{a
 test('múltiples alertas ordenadas por gravedad y sin duplicados',()=>{assert.deepEqual(selectAlerts(payload(sample,sample,{...sample,nivel:'roja'}),now).map(a=>a.level),['roja','amarilla']);});
 
 test('consulta manual permite volver a leer una alerta descartada sin mostrar vencidas',()=>{const s=storage();const a=selectAlerts(payload(sample),now);dismissAlerts(s,a,now);const dismissed=readDismissals(s,now);assert.equal(alertsForDisplay(a,dismissed,false,now).length,0);assert.equal(alertsForDisplay(a,dismissed,true,now).length,1);assert.equal(alertsForDisplay(a,dismissed,true,Date.parse(sample.hasta)+1).length,0);});
+
+test('actualizando conserva alerta futura local y excluye otros departamentos y estados inválidos',()=>{const t=Date.parse('2026-12-01T11:17:00-03:00');const local={...sample,desde:'2026-12-01T18:00:00-03:00',hasta:'2026-12-01T23:59:59-03:00'};const data={estado:'actualizando',alertas:[{...local,nivel:'naranja',departamentos:['Vera']},local]};assert.equal(validWeatherResponse(data),true);assert.equal(selectAlerts(data,t).length,1);assert.equal(selectAlerts(data,t)[0].level,'amarilla');assert.deepEqual(selectAlerts({...data,estado:'error'},t),[]);assert.equal(validWeatherResponse({estado:'actualizando'}),false);});
