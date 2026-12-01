@@ -1,0 +1,7 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import NewsCard from '../../components/NewsCard.astro';
+import {publishedNews} from '../../lib/news';
+const entries=await publishedNews();
+---
+<Layout title="Novedades | Bomberos Voluntarios de Timbúes"><section><div class="wrap"><span class="kicker">Actualidad institucional</span><h1>Novedades y campañas</h1><p class="lead">Comunicados, actividades y convocatorias de nuestra asociación.</p>{entries.length?<div class="cards">{entries.map(entry=><NewsCard entry={entry}/>)}</div>:<p>Por el momento no hay publicaciones.</p>}</div></section></Layout>

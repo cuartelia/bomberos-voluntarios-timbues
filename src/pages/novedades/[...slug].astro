@@ -1,0 +1,10 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import {render} from 'astro:content';
+import {publishedNews,formatDate} from '../../lib/news';
+export async function getStaticPaths(){return (await publishedNews()).map(entry=>({params:{slug:entry.id},props:{entry}}));}
+const {entry}=Astro.props;
+const {Content}=await render(entry);
+const base=import.meta.env.BASE_URL.replace(/\/?$/,'/');
+---
+<Layout title={entry.data.title+" | Bomberos Voluntarios de Timbúes"} description={entry.data.description}><section><div class="wrap"><span class="kicker">{entry.data.category}</span><h1>{entry.data.title}</h1><p><time datetime={entry.data.date.toISOString()}>{formatDate(entry.data.date)}</time></p><p class="lead">{entry.data.description}</p>{entry.data.assemblyStatus&&<p><strong>Estado: {entry.data.assemblyStatus}</strong></p>}{entry.data.assemblyDate&&entry.data.assemblyStatus!=='cancelada'&&<p><strong>Fecha:</strong> {formatDate(entry.data.assemblyDate)}</p>}{entry.data.image&&<img class="news-image article-image" src={base+entry.data.image.path} alt={entry.data.image.alt}/>}<div class="prose"><Content/></div><p class="actions"><a class="btn" href={base+"novedades/"}>Volver a novedades</a></p></div></section></Layout>

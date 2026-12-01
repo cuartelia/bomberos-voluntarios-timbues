@@ -1,0 +1,14 @@
+---
+import {publishedNews,upcomingAssembly,formatDate} from '../lib/news';
+const base=import.meta.env.BASE_URL.replace(/\/?$/,'/');
+const assembly=upcomingAssembly(await publishedNews());
+const dateLabel=assembly?.data.assemblyDate ? formatDate(assembly.data.assemblyDate) : '';
+const title=assembly?.data.title ?? 'Información a confirmar';
+const description=assembly?.data.description ?? 'La fecha, el lugar, el orden del día y los requisitos de participación se comunicarán por los canales institucionales.';
+const href=assembly ? base+'novedades/'+assembly.id+'/' : '';
+---
+<article class="card">
+  <span class="kicker">Próxima convocatoria</span><h3>{title}</h3><p>{description}</p>
+  {dateLabel && <p>{dateLabel}</p>}
+  {href && <a href={href}>Ver convocatoria completa →</a>}
+</article>

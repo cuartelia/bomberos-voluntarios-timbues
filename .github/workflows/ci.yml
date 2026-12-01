@@ -1,0 +1,28 @@
+name: Validar sitio institucional
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        base: ['/', '/bomberos-voluntarios-timbues/']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm run check
+      - run: npm run build
+        env:
+          BASE_PATH: ${{ matrix.base }}
+      - run: npm test
+        env:
+          BASE_PATH: ${{ matrix.base }}

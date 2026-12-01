@@ -1,0 +1,18 @@
+---
+import Layout from '../layouts/Layout.astro';
+import FeaturedNews from '../components/FeaturedNews.astro';
+import AssemblyCard from '../components/AssemblyCard.astro';
+import first from '../templates/home-1.html?raw';
+import second from '../templates/home-2.html?raw';
+import third from '../templates/home-3.html?raw';
+const root = import.meta.env.BASE_URL;
+const base = root.endsWith('/') ? root : root + '/';
+const markup = (html: string) => html.replaceAll('__SITE_BASE__', base);
+---
+<Layout title="Bomberos Voluntarios de Timbúes | Nuestra comunidad">
+  <Fragment set:html={markup(first)} />
+  <FeaturedNews />
+  <Fragment set:html={markup(second)} />
+  <AssemblyCard />
+  <Fragment set:html={markup(third)} />
+</Layout>

@@ -1,0 +1,15 @@
+---
+import NewsCard from './NewsCard.astro';
+import {publishedNews} from '../lib/news';
+const base=import.meta.env.BASE_URL.replace(/\/?$/,'/');
+const featured=(await publishedNews()).filter(e=>e.data.feature).slice(0,3);
+const hasFeatured=featured.length > 0;
+---
+{hasFeatured && (
+  <section id="novedades" class="soft">
+    <div class="wrap"><span class="kicker">Actualidad institucional</span><h2>Novedades y campañas</h2>
+      <div class="cards">{featured.map((entry) => (<NewsCard entry={entry} />))}</div>
+      <p class="actions"><a class="btn" href={base+"novedades/"}>Todas las novedades</a></p>
+    </div>
+  </section>
+)}

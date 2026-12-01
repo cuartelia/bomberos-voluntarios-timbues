@@ -1,0 +1,8 @@
+---
+import type {CollectionEntry} from 'astro:content';
+import {formatDate} from '../lib/news';
+interface Props {entry:CollectionEntry<'novedades'>}
+const {entry}=Astro.props;
+const base=import.meta.env.BASE_URL.replace(/\/?$/,'/');
+---
+<article class="card">{entry.data.image&&<img class="news-image" src={base+entry.data.image.path} alt={entry.data.image.alt} loading="lazy"/>}<span class="kicker">{entry.data.category}</span><p><time datetime={entry.data.date.toISOString()}>{formatDate(entry.data.date)}</time></p><h3><a href={base+"novedades/"+entry.id+"/"}>{entry.data.title}</a></h3><p>{entry.data.description}</p></article>

@@ -1,0 +1,4 @@
+import {defineCollection,z} from 'astro:content';
+import {glob} from 'astro/loaders';
+const novedades=defineCollection({loader:glob({pattern:'**/*.md',base:'./src/content/novedades'}),schema:z.object({title:z.string().min(1),description:z.string().min(1).max(220),date:z.coerce.date(),category:z.enum(['Campaña','Comunicado','Asamblea','Actividad']),draft:z.boolean().default(true),feature:z.boolean().default(false),assemblyDate:z.coerce.date().optional(),assemblyStatus:z.enum(['confirmada','reprogramada','cancelada']).optional(),image:z.object({path:z.string().regex(/^assets\/images\/[a-zA-Z0-9_./-]+$/).refine(p=>!p.split('/').includes('..')),alt:z.string().min(1)}).optional()}).refine(d=>d.category!=='Asamblea'||(d.assemblyStatus&&(d.assemblyStatus==='cancelada'||d.assemblyDate)),{message:'Las asambleas requieren estado y fecha, salvo cancelaciones.'})});
+export const collections={novedades};

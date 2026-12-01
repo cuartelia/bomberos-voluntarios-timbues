@@ -1,7 +1,14 @@
 # Bomberos Voluntarios de Timbúes
 
-Sitio institucional estático desarrollado por Cuartelia. Versión inicial: prototipo v4, pendiente de validación por la Comisión Directiva.
+Sitio institucional de Cuartelia, migrado desde el prototipo v4. Astro genera HTML estático.
 
-No requiere backend ni instalación de dependencias. Para probarlo localmente: `python3 -m http.server 8000` y abrir `http://localhost:8000`.
+## Desarrollo
+Node 22. Ejecutar `npm ci`, `npm run dev`, `npm run check`, `npm run build` y `npm test`.
 
-Antes de publicar: confirmar contactos, domicilio, autoridades, historia, documentación y contenidos institucionales; retirar el aviso de prototipo y la directiva noindex. No se incluye un sistema de pago de cuotas. El repositorio permanece privado.
+## Publicaciones
+Crear Markdown en `src/content/novedades/`. El ejemplo es una plantilla. Indicar `draft: false` para publicar y `feature: true` para destacar en inicio. Las fotos se colocan en `public/assets/images/` y se referencian sin barra inicial en image.path, con texto alternativo. Para una asamblea indicar assemblyDate con fecha, hora y offset -03:00 y assemblyStatus. La convocatoria más reciente reemplaza la anterior; una cancelación quita la convocatoria destacada. La selección de próximas asambleas se calcula al compilar; reconstruir al vencer una fecha.
+
+## GitHub Pages
+Configurar Settings → Pages → GitHub Actions. Publicación manual hasta aprobar contenido; CI en PR y main. Tras autorización, agregar push a main al workflow de publicación. No se requiere .nojekyll. Confirmar que el plan permite Pages desde repositorios privados. No cambiar visibilidad sin aprobación.
+
+Antes de publicar: validar contactos, autoridades, historia, misión, documentación y servicios; retirar aviso de prototipo y noindex. No hay pagos ni backend.
