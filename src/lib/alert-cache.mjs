@@ -5,7 +5,7 @@ const prefix='cuartelia:timbues:source:v1:';
 const inflight=new Map();
 function read(storage,key){try{return JSON.parse(storage.getItem(key)||'null');}catch{return null;}}
 function write(storage,key,value){try{storage.setItem(key,JSON.stringify(value));}catch{}}
-export async function cachedSource({storage,id,ttl,request,validate,project=x=>x,shouldCache=()=>true,clock=Date.now}){
+export async function cachedSource({storage,id,ttl,request,validate,project=x=>x,shouldCache=(_data)=>true,clock=Date.now}){
  const key=prefix+id;
  const now=clock();
  const entry=read(storage,key);
