@@ -12,10 +12,15 @@
   </div>
 </dialog>
 <script>
-  import { ENDPOINT, selectAlerts, readDismissals, pendingAlerts, dismissAlerts } from '../lib/weather-alerts.mjs';
+  import { ENDPOINT, selectAlerts, readDismissals, alertsForDisplay, dismissAlerts } from '../lib/weather-alerts.mjs';
   const dialog = document.querySelector<HTMLDialogElement>('#weather-alert');
   const items = document.querySelector<HTMLElement>('#weather-items');
   const updated = document.querySelector<HTMLElement>('#weather-updated');
+  const trigger = document.querySelector<HTMLButtonElement>('#weather-open');
+  const storage = (()=>{try{return window.localStorage;}catch{return {getItem:()=>null,setItem:()=>{}};}})();
+  let displayed: ReturnType<typeof selectAlerts> = [];
+  let previous: Element | null = null;
+  let busy = false;
   const format = new Intl.DateTimeFormat('es-AR',{dateStyle:'short',timeStyle:'short',timeZone:'America/Argentina/Cordoba'});
   function node(tag: string, value: string, className = '') {
     const el = document.createElement(tag);
@@ -23,17 +28,8 @@
     if (className) el.className = className;
     return el;
   }
-  async function loadAlerts() {
-    if (!dialog || !items || !updated || typeof dialog.showModal !== 'function') return;
-    const controller = new AbortController();
-    const timeout = window.setTimeout(()=>controller.abort(),6000);
-    try {
-      const response = await fetch(ENDPOINT,{signal:controller.signal,credentials:'omit',mode:'cors',cache:'no-cache'});
-      if (!response.ok) return;
-      const payload = await response.json();
-      const storage = (()=>{try{return window.localStorage;}catch{return {getItem:()=>null,setItem:()=>{}};}})();
-      const alerts = pendingAlerts(selectAlerts(payload),readDismissals(storage));
-      if (!alerts.length) return;
+  function showAlerts(alerts: ReturnType<typeof selectAlerts>, stamp: number) {
+    if (!dialog || !items || !updated || !alerts.length || dialog.open) return;
       items.replaceChildren();
       for (const alert of alerts) {
         const card = node('article','','weather-item weather-'+alert.level);
@@ -50,17 +46,58 @@
         }
         items.append(card);
       }
-      const stamp = Date.parse(payload.actualizado);
-      if (Number.isFinite(stamp)) updated.textContent = 'Actualización de la fuente: '+format.format(stamp);
-      dialog.dataset.level = alerts[0].level;
-      const previous = document.activeElement;
-      dialog.addEventListener('close',()=>{dismissAlerts(storage,alerts); if(previous instanceof HTMLElement) previous.focus();},{once:true});
-      dialog.querySelector('.weather-close')?.addEventListener('click',()=>dialog.close(),{once:true});
-      dialog.querySelector('.weather-ok')?.addEventListener('click',()=>dialog.close(),{once:true});
-      dialog.showModal();
-    } catch { /* El sitio institucional permanece disponible si falla la fuente. */ }
-    finally { window.clearTimeout(timeout); }
+
+    updated.textContent = Number.isFinite(stamp) ? 'Actualización de la fuente: '+format.format(stamp) : '';
+    dialog.dataset.level = alerts[0].level;
+    displayed = alerts;
+    previous = document.activeElement;
+    dialog.showModal();
   }
+  async function loadAlerts(manual = false) {
+    if (!dialog || !items || !updated || !trigger || typeof dialog.showModal !== 'function' || busy || dialog.open) return;
+    busy = true;
+    trigger.disabled = true;
+    const controller = new AbortController();
+    const timeout = window.setTimeout(()=>controller.abort(),6000);
+    try {
+      const response = await fetch(ENDPOINT,{signal:controller.signal,credentials:'omit',mode:'cors',cache:'no-cache'});
+      if (!response.ok) throw new Error('weather request failed');
+      const payload = await response.json();
+      if (payload?.estado !== 'ok' || !Array.isArray(payload.alertas)) throw new Error('invalid weather response');
+      const alerts = selectAlerts(payload);
+      trigger.hidden = alerts.length === 0;
+      if (alerts.length) {
+        trigger.dataset.level = alerts[0].level;
+        trigger.setAttribute('aria-label','Consultar alertas meteorológicas de San Lorenzo');
+      }
+      const toShow = alertsForDisplay(alerts,readDismissals(storage),manual);
+      if (toShow.length) showAlerts(toShow,Date.parse(payload.actualizado));
+      else if (manual) showStatus('No hay alertas vigentes ni próximas para San Lorenzo según la última consulta.');
+    } catch {
+      if (manual) showStatus('No pudimos actualizar las alertas. Consultá las fuentes oficiales.');
+    } finally {
+      window.clearTimeout(timeout);
+      busy = false;
+      trigger.disabled = false;
+    }
+  }
+  function showStatus(message: string) {
+    if (!dialog || !items || !updated || dialog.open) return;
+    displayed = [];
+    previous = document.activeElement;
+    items.replaceChildren(node('p',message));
+    updated.textContent = '';
+    delete dialog.dataset.level;
+    dialog.showModal();
+  }
+  dialog?.addEventListener('close',()=>{
+    if (displayed.length) dismissAlerts(storage,displayed);
+    displayed = [];
+    if (previous instanceof HTMLElement && !previous.hidden) previous.focus();
+  });
+  dialog?.querySelector('.weather-close')?.addEventListener('click',()=>dialog.close());
+  dialog?.querySelector('.weather-ok')?.addEventListener('click',()=>dialog.close());
+  trigger?.addEventListener('click',()=>void loadAlerts(true));
   const schedule = ()=>{window.setTimeout(()=>void loadAlerts(),0);};
   if (document.readyState === 'complete') schedule(); else window.addEventListener('load',schedule,{once:true});
 </script>

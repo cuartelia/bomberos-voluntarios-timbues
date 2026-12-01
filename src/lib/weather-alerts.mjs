@@ -36,3 +36,8 @@ export function dismissAlerts(storage, alerts, now = Date.now()) {
   for (const a of alerts) data[a.key] = now+TTL;
   try { storage.setItem(STORAGE_KEY,JSON.stringify(data)); } catch {}
 }
+
+// Manual access ignores the automatic dismissal window, but never shows expired alerts.
+export function alertsForDisplay(alerts, dismissed, manual = false, now = Date.now()) {
+  return pendingAlerts(alerts, manual ? {} : dismissed, now);
+}
