@@ -14,6 +14,7 @@
 <script>
   import { ENDPOINT, selectAlerts, readDismissals, alertsForDisplay, dismissAlerts } from '../lib/weather-alerts.mjs';
   import { RIVER_ENDPOINT, selectRivers, riversForDisplay } from '../lib/river-levels.mjs';
+  import { cachedSource, WEATHER_CACHE_TTL, RIVER_CACHE_TTL, compactWeather, compactRivers } from '../lib/alert-cache.mjs';
   const dialog = document.querySelector<HTMLDialogElement>('#weather-alert');
   const items = document.querySelector<HTMLElement>('#weather-items');
   const updated = document.querySelector<HTMLElement>('#weather-updated');
@@ -46,7 +47,10 @@
     if (!dialog || !items || !updated || !trigger || typeof dialog.showModal !== 'function' || busy || dialog.open) return;
     busy=true;trigger.disabled=true;
     try{
-      const [weatherResult,riverResult]=await Promise.allSettled([request(ENDPOINT),request(RIVER_ENDPOINT)]);
+      const [weatherResult,riverResult]=await Promise.allSettled([
+        cachedSource({storage,id:'weather',ttl:WEATHER_CACHE_TTL,request:()=>request(ENDPOINT),validate:(data:any)=>data?.estado==='ok'&&Array.isArray(data.alertas),project:compactWeather}),
+        cachedSource({storage,id:'rivers',ttl:RIVER_CACHE_TTL,request:()=>request(RIVER_ENDPOINT),validate:(data:any)=>data?.estado==='ok'&&Array.isArray(data.estaciones),project:compactRivers})
+      ]);
       const weatherOK=weatherResult.status==='fulfilled'&&Array.isArray(weatherResult.value.alertas);
       const riversOK=riverResult.status==='fulfilled'&&Array.isArray(riverResult.value.estaciones);
       const weather=weatherOK?selectAlerts(weatherResult.value):[];
