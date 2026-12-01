@@ -3,8 +3,11 @@ export const TTL = 12 * 60 * 60 * 1000;
 export const STORAGE_KEY = 'cuartelia:timbues:weather-dismissed:v1';
 const normalize = value => String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
 const levels = { roja: 3, rojo: 3, naranja: 2, amarilla: 1, amarillo: 1 };
+export function validWeatherResponse(payload) {
+  return (payload?.estado === 'ok' || payload?.estado === 'actualizando') && Array.isArray(payload.alertas);
+}
 export function selectAlerts(payload, now = Date.now()) {
-  if (payload?.estado !== 'ok' || !Array.isArray(payload.alertas)) return [];
+  if (!validWeatherResponse(payload)) return [];
   const result = [];
   const seen = new Set();
   for (const item of payload.alertas) {
