@@ -16,7 +16,7 @@
   </div>
 </dialog>
 <script>
-  import { ENDPOINT, selectAlerts, readDismissals, alertsForDisplay, dismissAlerts } from '../lib/weather-alerts.mjs';
+  import { ENDPOINT, validWeatherResponse, selectAlerts, readDismissals, alertsForDisplay, dismissAlerts } from '../lib/weather-alerts.mjs';
   import { RIVER_ENDPOINT, selectRivers, riversForDisplay } from '../lib/river-levels.mjs';
   import { cachedSource, WEATHER_CACHE_TTL, RIVER_CACHE_TTL, compactWeather, compactRivers } from '../lib/alert-cache.mjs';
   const dialog = document.querySelector<HTMLDialogElement>('#weather-alert');
@@ -45,22 +45,23 @@
   }
   async function request(url:string){
     const controller=new AbortController();const timeout=window.setTimeout(()=>controller.abort(),6000);
-    try{const response=await fetch(url,{signal:controller.signal,credentials:'omit',mode:'cors',cache:'no-cache'});if(!response.ok)throw new Error('request failed');const data=await response.json();if(data?.estado!=='ok')throw new Error('invalid response');return data;}finally{window.clearTimeout(timeout);}
+    try{const response=await fetch(url,{signal:controller.signal,credentials:'omit',mode:'cors',cache:'no-cache'});if(!response.ok)throw new Error('request failed');return await response.json();}finally{window.clearTimeout(timeout);}
   }
   async function loadAlerts(manual = false) {
     if (!dialog || !items || !updated || !trigger || typeof dialog.showModal !== 'function' || busy || dialog.open) return;
     busy=true;trigger.disabled=true;
     try{
       const [weatherResult,riverResult]=await Promise.allSettled([
-        cachedSource({storage,id:'weather',ttl:WEATHER_CACHE_TTL,request:()=>request(ENDPOINT),validate:(data:any)=>data?.estado==='ok'&&Array.isArray(data.alertas),project:compactWeather}),
+        cachedSource({storage,id:'weather',ttl:WEATHER_CACHE_TTL,request:()=>request(ENDPOINT),validate:validWeatherResponse,project:compactWeather,shouldCache:(data:any)=>data.estado==='ok'}),
         cachedSource({storage,id:'rivers',ttl:RIVER_CACHE_TTL,request:()=>request(RIVER_ENDPOINT),validate:(data:any)=>data?.estado==='ok'&&Array.isArray(data.estaciones),project:compactRivers})
       ]);
-      const weatherOK=weatherResult.status==='fulfilled'&&Array.isArray(weatherResult.value.alertas);
+      const weatherOK=weatherResult.status==='fulfilled'&&validWeatherResponse(weatherResult.value);
+      const weatherUpdating=weatherResult.status==='fulfilled'&&weatherResult.value.estado==='actualizando';
       const riversOK=riverResult.status==='fulfilled'&&Array.isArray(riverResult.value.estaciones);
       const weather=weatherOK?selectAlerts(weatherResult.value):[];
       const rivers=riversOK?selectRivers(riverResult.value):[];
       const rank=Math.max(0,...weather.map(a=>a.rank),...rivers.map(r=>r.rank));
-      trigger.hidden=rank===0&&weatherOK&&riversOK;
+      trigger.hidden=rank===0&&weatherOK&&!weatherUpdating&&riversOK;
       trigger.dataset.level=rank===3?'roja':rank===2?'naranja':rank===1?'amarilla':'info';
       trigger.setAttribute('aria-label','Consultar alertas meteorológicas e hidrométricas');
       const dismissed=readDismissals(storage);
@@ -80,7 +81,8 @@
         items.append(card);
       }
       for(const r of riverWarnings)items.append(riverCard(r));
-      if(manual&&!alerts.length&&!riverWarnings.length&&weatherOK&&riversOK)items.append(node('p','No se identificaron avisos meteorológicos ni umbrales hidrométricos alcanzados en la última consulta.'));
+      if(manual&&!alerts.length&&!riverWarnings.length&&weatherOK&&!weatherUpdating&&riversOK)items.append(node('p','No se identificaron avisos meteorológicos ni umbrales hidrométricos alcanzados en la última consulta.'));
+      if(weatherUpdating){const note=node('p','','weather-source');note.append(node('strong','Información en actualización. '),document.createTextNode('Los datos meteorológicos podrían modificarse en las próximas horas. Consultá las fuentes oficiales para conocer las últimas novedades.'));items.append(note);}
       if(!weatherOK||!riversOK)items.append(node('p','No se pudo consultar '+(!weatherOK&&!riversOK?'la información meteorológica ni hidrométrica':!weatherOK?'la información meteorológica':'la información hidrométrica')+'. Revisá las fuentes oficiales.','weather-source'));
       const riverIncomplete=riversOK&&(rivers.length<2||rivers.some(r=>r.stale||r.height===null));
       if(manual&&riverIncomplete)items.append(node('p','Hay estaciones sin mediciones recientes disponibles.','weather-source'));
