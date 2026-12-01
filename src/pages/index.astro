@@ -1,7 +1,7 @@
 ---
 import Layout from '../layouts/Layout.astro';
 import FeaturedNews from '../components/FeaturedNews.astro';
-import AssemblyCard from '../components/AssemblyCard.astro';
+import AssembliesSection from '../components/AssembliesSection.astro';
 import first from '../templates/home-1.html?raw';
 import second from '../templates/home-2.html?raw';
 import third from '../templates/home-3.html?raw';
@@ -13,6 +13,6 @@ const markup = (html: string) => html.replaceAll('__SITE_BASE__', base);
   <Fragment set:html={markup(first)} />
   <FeaturedNews />
   <Fragment set:html={markup(second)} />
-  <AssemblyCard />
+  <AssembliesSection />
   <Fragment set:html={markup(third)} />
 </Layout>
