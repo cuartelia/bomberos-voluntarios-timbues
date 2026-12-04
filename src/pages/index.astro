@@ -1,4 +1,5 @@
 ---
+import Supporters from '../components/Supporters.astro';
 import Layout from '../layouts/Layout.astro';
 import FeaturedNews from '../components/FeaturedNews.astro';
 import AssembliesSection from '../components/AssembliesSection.astro';
@@ -13,6 +14,7 @@ const markup = (html: string) => html.replaceAll('__SITE_BASE__', base);
   <Fragment set:html={markup(first)} />
   <FeaturedNews />
   <Fragment set:html={markup(second)} />
+  <Supporters />
   <AssembliesSection />
   <Fragment set:html={markup(third)} />
 </Layout>
