@@ -1,6 +1,10 @@
 ---
 import Layout from '../layouts/Layout.astro';
 const base=import.meta.env.BASE_URL.replace(/\/?$/,'/');
+const photographs=[
+ {id:'alta-operativa',title:'El comienzo de una nueva etapa',date:'2 de mayo de 2024',caption:'Acto de alta operativa del cuartel.',source:'La Lupa Medios',url:'https://lalupamedios.com.ar/contenido/23158/dia-historico-para-timbues-los-bomberos-voluntarios-obtuvieron-la-operatividad'},
+ {id:'primer-aniversario',title:'Nuestro primer aniversario operativo',date:'Mayo de 2025',caption:'Conmemoración del primer año de servicio.',source:'La Lupa Medios',url:'https://lalupamedios.com.ar/contenido/27234/primer-aniversario-de-los-bomberos-voluntarios-de-timbues-crecimiento-compromiso'}
+];
 const milestones=[
  {date:'Octubre de 2018',title:'Los primeros pasos',description:'Vecinos de Timbúes se organizaron para impulsar la creación de un cuartel propio. La conformación de una primera Comisión Directiva dio inicio a una etapa de trabajo institucional.'},
  {date:'2022',title:'Un proyecto que seguía creciendo',description:'La Asociación continuaba trabajando para contar con un cuerpo de bomberos propio, con el acompañamiento de la comunidad y de las autoridades locales.'},
@@ -27,6 +31,9 @@ const sources=[
     <span class="kicker">Nuestro recorrido</span><h2 id="historia-recorrido">Una historia que construimos juntos.</h2>
     <p class="lead">La organización de la Asociación y la puesta en funcionamiento del cuartel fueron etapas distintas de un mismo proyecto comunitario.</p>
     <ol class="history-timeline">{milestones.map(m=><li><p class="history-date">{m.date}</p><h3>{m.title}</h3><p>{m.description}</p></li>)}</ol>
+    <div class="history-gallery" aria-label="Memoria fotográfica">
+      {photographs.map(photo=><figure class="history-photo"><div class="history-photo-frame"><svg viewBox="0 0 320 180" aria-hidden="true"><rect x="0" y="0" width="320" height="180" fill="#e8e4de"/><g fill="none" stroke="#8c8277" stroke-width="2"><rect x="140" y="65" width="40" height="32" rx="4"/><circle cx="160" cy="81" r="8"/><path d="M148 65l4-6h16l4 6"/></g><text x="160" y="118" text-anchor="middle" fill="#655e56" font-size="11" font-family="system-ui">Fotografía de archivo pendiente</text></svg></div><figcaption><span class="history-date">{photo.date}</span><h3>{photo.title}</h3><p>{photo.caption}</p><a href={photo.url} target="_blank" rel="noopener noreferrer">Ver fotografías de referencia · {photo.source}</a></figcaption></figure>)}
+    </div>
   </div></section>
   <section aria-labelledby="historia-territorio"><div class="wrap split">
     <div><span class="kicker">Nuestro lugar</span><h2 id="historia-territorio">Crecer junto a Timbúes.</h2></div>
@@ -50,4 +57,5 @@ const sources=[
 </Layout>
 <style>
 .history-heading{display:grid;grid-template-columns:minmax(0,1fr) 180px;gap:48px;align-items:center}.history-heading img{width:100%;height:auto;object-fit:contain}.history-timeline{list-style:none;margin:32px 0 0;padding:0 0 0 26px;border-left:2px solid var(--line);max-width:800px}.history-timeline li{position:relative;padding:0 0 24px}.history-timeline li:last-child{padding-bottom:0}.history-timeline li::before{content:'';position:absolute;left:-33px;top:7px;width:12px;height:12px;border-radius:50%;background:var(--red);border:2px solid var(--paper)}.history-date{font-size:14px;font-weight:800;color:var(--red);margin-bottom:6px}.history-timeline h3{margin-bottom:8px}.history-timeline li>p:last-child{margin:0;color:var(--muted)}.history-note{font-size:14px;color:var(--muted)}.history-objectives{font-size:16px;color:var(--muted);padding-left:20px;margin:0}.history-objectives li+li{margin-top:8px}.history-sources{max-width:800px}.history-sources li{font-size:14px;margin:8px 0}.history-sources a{color:var(--red)}.history-sources p{font-size:14px}.actions .outline{color:var(--red)}.actions .outline:hover{background:var(--paper)}@media(max-width:540px){.history-heading{grid-template-columns:1fr;gap:18px}.history-heading img{width:100px}}
+.history-gallery{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;margin-top:36px}.history-photo{margin:0;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:white}.history-photo-frame{aspect-ratio:16/9;background:#e8e4de;display:grid;place-items:center}.history-photo-frame svg,.history-photo-frame img{display:block;width:100%;height:100%;object-fit:contain}.history-photo figcaption{padding:18px 20px}.history-photo figcaption h3{font-size:20px;margin:6px 0 8px}.history-photo figcaption p{font-size:15px;color:var(--muted);margin-bottom:8px}.history-photo figcaption a{font-size:13px;color:var(--red)}@media(max-width:700px){.history-gallery{grid-template-columns:1fr;gap:18px}}
 </style>
